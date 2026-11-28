@@ -18,7 +18,6 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>OOs;Common;Utilities;Extensions;Libraries;Toolkit</PackageTags>
     <Features Condition="'$(TargetFramework)' == 'net11.0'">$(Features);runtime-async=on</Features>
-    <EnablePreviewFeatures>true</EnablePreviewFeatures>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 </Project>
