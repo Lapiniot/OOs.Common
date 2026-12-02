@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishTrimmed;IsTrimmable;IsAotCompatible;TargetFrameworks;TargetFramework">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="IsAotCompatible;PublishAot;PublishTrimmed;IsTrimmable;IsAotCompatible;TargetFrameworks;TargetFramework;RuntimeIdentifier;RuntimeIdentifiers">
 
   <PropertyGroup>
     <TargetFrameworks></TargetFrameworks>
@@ -7,7 +7,10 @@
     <IsRoslynComponent>true</IsRoslynComponent>
     <AnalyzerLanguage>cs</AnalyzerLanguage>
     <IsTrimmable>false</IsTrimmable>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <RuntimeIdentifiers></RuntimeIdentifiers>
     <IsAotCompatible>false</IsAotCompatible>
+    <PublishAot>false</PublishAot>
     <PublishTrimmed>false</PublishTrimmed>
     <Version>2.0.3</Version>
     <Title>OOs.Common.CommandLine Code Generators</Title>
