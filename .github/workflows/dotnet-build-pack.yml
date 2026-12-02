@@ -13,9 +13,6 @@ on:
     types:
       - completed
 
-env:
-  FRAMEWORK: net10.0
-
 jobs:
   publish:
     name: Build and publish Nuget packages
@@ -51,7 +48,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: ${{vars.NET10_SDK_VERSION || '10.0.x'}}
+          dotnet-version: ${{vars.NET11_SDK_VERSION || '11.0.x'}}
 
       - name: .NET Pack Libraries
         run: |
