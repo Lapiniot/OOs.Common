@@ -3,10 +3,16 @@
     <File Path="targets/PublishAll.targets" />
     <File Path="targets/PublishContainers.targets" />
   </Folder>
+  <Folder Name="/Shared/">
+    <File Path="Shared/ImmutableArrayStructuralComparer.cs" />
+    <File Path="Shared/CodeEmitHelper.cs" />
+    <File Path="Shared/ProductInfo.cs" />
+  </Folder>
   <Project Path="OOs.Common.Benchmarks/OOs.Common.Benchmarks.csproj" />
   <Project Path="OOs.Common.CommandLine.Generators.Tests/OOs.Common.CommandLine.Generators.Tests.csproj" />
   <Project Path="OOs.Common.CommandLine.Generators/OOs.Common.CommandLine.Generators.csproj" />
   <Project Path="OOs.Common.CommandLine/OOs.Common.CommandLine.csproj" />
+  <Project Path="OOs.Common.Generators/OOs.Common.Generators.csproj" />
   <Project Path="OOs.Common.IO.Pipelines/OOs.Common.IO.Pipelines.csproj" />
   <Project Path="OOs.Common.Memory.Tests/OOs.Common.Memory.Tests.csproj" />
   <Project Path="OOs.Common.Memory/OOs.Common.Memory.csproj" />

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using OOs.Generators.Shared;
 
 namespace OOs.CommandLine.Generators;
 

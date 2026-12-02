@@ -12,7 +12,6 @@
     <IsAotCompatible>false</IsAotCompatible>
     <PublishAot>false</PublishAot>
     <PublishTrimmed>false</PublishTrimmed>
-    <Version>2.0.3</Version>
     <Title>OOs.Common.CommandLine Code Generators</Title>
     <Description>Provides boilerplate code auto-generation support for strongly-typed CLI argument parser</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -32,6 +31,12 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Bcl.HashCode" VersionOverride="6.0.0" />
     <PackageReference Include="Microsoft.Bcl.Memory" VersionOverride="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/ImmutableArrayStructuralComparer.cs" Link="ImmutableArrayStructuralComparer.cs" />
+    <Compile Include="../Shared/CodeEmitHelper.cs" Link="CodeEmitHelper.cs" />
+    <Compile Include="../Shared/ProductInfo.cs" Link="ProductInfo.cs" />
   </ItemGroup>
 
   <ItemGroup>

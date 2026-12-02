@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="IsAotCompatible;PublishAot;PublishTrimmed;IsTrimmable;IsAotCompatible;TargetFrameworks;TargetFramework;RuntimeIdentifier;RuntimeIdentifiers">
+
+  <PropertyGroup>
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>OOs.Generators</RootNamespace>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <AnalyzerLanguage>cs</AnalyzerLanguage>
+    <IsTrimmable>false</IsTrimmable>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <RuntimeIdentifiers></RuntimeIdentifiers>
+    <IsAotCompatible>false</IsAotCompatible>
+    <PublishAot>false</PublishAot>
+    <PublishTrimmed>false</PublishTrimmed>
+    <Title>OOs.Common Code Generators</Title>
+    <Description>Provides common boilerplate code source generators</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>OOs;Common;CodeGeneration;SourceGenerator;Roslyn;ProductInfo</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" VersionOverride="5.9.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Bcl.HashCode" VersionOverride="6.0.0" />
+    <PackageReference Include="Microsoft.Bcl.Memory" VersionOverride="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/ImmutableArrayStructuralComparer.cs" Link="ImmutableArrayStructuralComparer.cs" />
+    <Compile Include="../Shared/CodeEmitHelper.cs" Link="CodeEmitHelper.cs" />
+    <Compile Include="../Shared/ProductInfo.cs" Link="ProductInfo.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="True" PackagePath="analyzers/dotnet/$(AnalyzerLanguage)" Visible="False" />
+    <None Include="README.md" Pack="True" PackagePath="" Visible="False" />
+  </ItemGroup>
+
+  <Import Project="../targets/Packaging.targets" />
+
+</Project>

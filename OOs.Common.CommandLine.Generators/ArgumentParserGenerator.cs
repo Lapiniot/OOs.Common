@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
+using OOs.Generators.Shared;
 
 namespace OOs.CommandLine.Generators;
 
@@ -57,15 +58,7 @@ public class ArgumentParserGenerator : IIncrementalGenerator
         {
             var sb = new StringBuilder();
             CodeEmitHelper.AppendFileHeader(sb);
-            sb.Append("""
-
-namespace Microsoft.CodeAnalysis
-{
-    internal sealed partial class EmbeddedAttribute : global::System.Attribute
-    {
-    }
-}
-""");
+            CodeEmitHelper.AppendEmbeddedAttribute(sb);
             ctx.AddSource("Microsoft.CodeAnalysis.EmbeddedAttribute", SourceText.From(sb.ToString(), encoding: Encoding.UTF8));
 
             sb.Clear();

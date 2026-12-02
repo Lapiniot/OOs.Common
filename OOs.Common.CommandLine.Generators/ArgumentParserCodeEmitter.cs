@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using OOs.Generators.Shared;
 using static OOs.CommandLine.Generators.UnknownOptionBehavior;
 
 #pragma warning disable CA1308 // Normalize strings to uppercase
