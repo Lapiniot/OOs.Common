@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Threading.Tasks.Sources;
 
 namespace OOs.Threading;
@@ -13,9 +14,9 @@ namespace OOs.Threading;
 public sealed class AsyncSemaphoreLight : IValueTaskSource
 {
     private readonly int maxCount;
-    private readonly Lock syncRoot;
+    private readonly Lock syncLock;
     private int currentCount;
-    private ManualResetValueTaskSourceCore<int> mrvtsc;
+    private ManualResetValueTaskSourceCore<bool> mrvtsc;
     private CancellationTokenRegistration ctr;
     private bool waiting;
 
@@ -28,7 +29,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
         this.maxCount = maxCount;
         currentCount = initialCount;
         mrvtsc = new() { RunContinuationsAsynchronously = runContinuationsAsynchronously };
-        syncRoot = new();
+        syncLock = new();
     }
 
     public int CurrentCount => Volatile.Read(ref currentCount) is >= 0 and var current ? current : 0;
@@ -37,7 +38,27 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
 
     #region IValueTaskSource implementation
 
-    void IValueTaskSource.GetResult(short token) => mrvtsc.GetResult(token);
+    void IValueTaskSource.GetResult(short token)
+    {
+        // We should dispose the cancellation token registration outside of the lock
+        // to avoid potential dead-locks. We can do it safely here as soon as there shouldn't 
+        // be any concurrent accesses to the registration state according to our usage rules.
+        ctr.Dispose();
+
+        lock (syncLock)
+        {
+            try
+            {
+                mrvtsc.GetResult(token);
+            }
+            finally
+            {
+                mrvtsc.Reset();
+                ctr = default;
+                waiting = false;
+            }
+        }
+    }
 
     ValueTaskSourceStatus IValueTaskSource.GetStatus(short token) => mrvtsc.GetStatus(token);
 
@@ -49,7 +70,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
 
     public bool TryRelease()
     {
-        lock (syncRoot)
+        lock (syncLock)
         {
             var current = currentCount;
 
@@ -64,11 +85,9 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
             {
                 return true;
             }
-
-            ctr.Unregister();
-            mrvtsc.SetResult(0);
-            waiting = false;
         }
+
+        mrvtsc.SetResult(true);
 
         return true;
     }
@@ -83,7 +102,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
 
     private void Cancel(CancellationToken cancellationToken)
     {
-        lock (syncRoot)
+        lock (syncLock)
         {
             if (!waiting)
             {
@@ -91,39 +110,42 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
             }
 
             currentCount++;
-            mrvtsc.SetException(new OperationCanceledException(cancellationToken));
-            waiting = false;
         }
+
+        mrvtsc.SetException(ExceptionDispatchInfo.SetCurrentStackTrace(new OperationCanceledException(cancellationToken)));
     }
 
     public ValueTask WaitAsync(CancellationToken cancellationToken)
     {
-        lock (syncRoot)
+        lock (syncLock)
         {
+            // Special guard to protect from the unintended usages 
+            // where more than one wait is pending at a time.
             if (waiting)
             {
                 ThrowHelper.ThrowInvalidState("waiting");
             }
 
-            return cancellationToken.IsCancellationRequested
-                ? ValueTask.FromCanceled(cancellationToken)
-                : --currentCount >= 0
-                    ? ValueTask.CompletedTask
-                    : WaitCoreAsync(cancellationToken);
-        }
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return ValueTask.FromCanceled(cancellationToken);
+            }
 
-        ValueTask WaitCoreAsync(CancellationToken cancellationToken)
-        {
+            if (--currentCount >= 0)
+            {
+                return ValueTask.CompletedTask;
+            }
+
             waiting = true;
-            mrvtsc.Reset();
+
             if (cancellationToken.CanBeCanceled)
             {
                 ctr = cancellationToken.UnsafeRegister(CancelCallback, this);
             }
 
             return new ValueTask(this, mrvtsc.Version);
-
-            static void CancelCallback(object? state, CancellationToken token) => ((AsyncSemaphoreLight)state!).Cancel(token);
         }
+
+        static void CancelCallback(object? state, CancellationToken token) => ((AsyncSemaphoreLight)state).Cancel(token);
     }
 }

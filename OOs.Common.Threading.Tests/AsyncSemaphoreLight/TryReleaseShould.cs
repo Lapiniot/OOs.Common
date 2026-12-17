@@ -44,6 +44,30 @@ public class AsyncSemaphoreLightTryReleaseShould
     }
 
     [TestMethod]
+    [Description("""
+    Verifies that the cancellation token registration is disposed 
+    when a released wait is properly awaited, so cancellation token 
+    is not erroneously associated with subsequent WaitAsync calls.
+    """)]
+    public async Task DisposeCancellationRegistration_WhenReleasedWaitIsAwaited()
+    {
+        using var cts = new CancellationTokenSource();
+        var semaphore = new ASL(0, 1);
+        var releasedWait = semaphore.WaitAsync(cts.Token);
+
+        semaphore.Release();
+        await releasedWait;
+
+        var nextWait = semaphore.WaitAsync(default);
+        cts.Cancel();
+
+        Assert.IsFalse(nextWait.IsCompleted);
+
+        semaphore.Release();
+        await nextWait;
+    }
+
+    [TestMethod]
     public void ReturnFalse_NotIncrementCurrentCount_WhenCurrentCountIsEqualToMaxCount()
     {
         var semaphore = new ASL(2, 2);
@@ -68,20 +92,6 @@ public class AsyncSemaphoreLightTryReleaseShould
 
         Assert.IsTrue(vt.IsCanceled);
         Assert.AreEqual(1, semaphore.CurrentCount);
-    }
-
-    [TestMethod]
-    public void DiscardCancellationTokenRegistrationState()
-    {
-        using var cts = new CancellationTokenSource();
-        var semaphore = new ASL(0, 1);
-        var vt = semaphore.WaitAsync(cts.Token);
-        semaphore.TryRelease();
-
-        vt = semaphore.WaitAsync(default);
-        cts.Cancel();
-
-        Assert.IsFalse(vt.IsCompleted);
     }
 
     [TestMethod]
