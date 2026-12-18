@@ -5,6 +5,7 @@ namespace OOs.Common.Threading.Tests.AsyncSemaphoreLight;
 [TestClass]
 public class AsyncSemaphoreLightTryReleaseShould
 {
+    public TestContext TestContext { get; set; }
 
     [TestMethod]
     public void ReturnTrue_IncrementCurrentCount_WhenCurrentCountIsGreaterThanZero()
@@ -79,7 +80,7 @@ public class AsyncSemaphoreLightTryReleaseShould
     }
 
     [TestMethod]
-    public void NotThrow_NotChangeWaiterValueTaskState_WhenCalledAfterCancellationRequested()
+    public void IncrementCountWithoutChangingWaiterState_WhenCalledAfterCancellationRequested()
     {
         using var cts = new CancellationTokenSource();
         var semaphore = new ASL(0, 1);
@@ -92,6 +93,86 @@ public class AsyncSemaphoreLightTryReleaseShould
 
         Assert.IsTrue(vt.IsCanceled);
         Assert.AreEqual(1, semaphore.CurrentCount);
+    }
+
+    [TestMethod]
+    [Description("""
+    Verifies that a release which wins before cancellation is requested completes
+    the pending wait successfully and does not increment the semaphore count.
+    """)]
+    public void CompleteSuccessfully_NotIncrementCurrentCount_WhenReleasePrecedesCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        var semaphore = new ASL(0, 1);
+        var vt = semaphore.WaitAsync(cts.Token);
+
+        semaphore.TryRelease();
+        cts.Cancel();
+
+        Assert.IsTrue(vt.IsCompletedSuccessfully);
+        Assert.AreEqual(0, semaphore.CurrentCount);
+    }
+
+    [TestMethod]
+    [Description("""
+    Stress-tests the release/cancellation race from both threads. Verifies that
+    the pending wait completes exactly once by either success or cancellation
+    and that the semaphore count remains consistent after the race.
+    """)]
+    [Timeout(5000, CooperativeCancellation = true)]
+    public void CompleteExactlyOnceAndPreserveCount_WhenReleaseAndCancellationRace()
+    {
+        const int iterations = 250;
+        ParallelOptions parallelOptions = new() { CancellationToken = TestContext.CancellationToken };
+        Parallel.For(0, iterations, parallelOptions, _ =>
+        {
+            using var cts = new CancellationTokenSource();
+            var semaphore = new ASL(0, 1);
+            var wait = semaphore.WaitAsync(cts.Token);
+
+            Parallel.Invoke(parallelOptions,
+                cts.Cancel,
+                semaphore.Release);
+
+            Assert.IsTrue(wait.IsCompletedSuccessfully || wait.IsCanceled);
+
+            if (wait.IsCompletedSuccessfully)
+            {
+                Assert.AreEqual(0, semaphore.CurrentCount);
+                wait.GetAwaiter().GetResult();
+            }
+            else
+            {
+                Assert.AreEqual(1, semaphore.CurrentCount);
+                Assert.ThrowsExactly<OperationCanceledException>(() =>
+                    wait.GetAwaiter().GetResult());
+            }
+        });
+    }
+
+    [TestMethod]
+    [Description("""
+    Verifies cancellation remains usable with synchronous continuations.
+    A canceled wait must release the cancellation registration and reset the
+    wait state so the semaphore can accept and release a subsequent wait.
+    """)]
+    [Timeout(5000, CooperativeCancellation = true)]
+    public async Task AllowReuse_WhenCanceledWaitHasSynchronousContinuation()
+    {
+        using var cts = new CancellationTokenSource();
+        var semaphore = new ASL(0, 1, runContinuationsAsynchronously: false);
+        var wait = semaphore.WaitAsync(cts.Token);
+
+        cts.Cancel();
+
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => wait.AsTask())
+            .WaitAsync(TestContext.CancellationToken);
+
+        var nextWait = semaphore.WaitAsync(default);
+        Assert.IsFalse(nextWait.IsCompleted);
+
+        semaphore.Release();
+        await nextWait;
     }
 
     [TestMethod]

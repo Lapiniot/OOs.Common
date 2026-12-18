@@ -13,12 +13,14 @@ namespace OOs.Threading;
 /// </remarks>
 public sealed class AsyncSemaphoreLight : IValueTaskSource
 {
+    private enum State { Reset, Waiting, Released, Canceled }
+
     private readonly int maxCount;
     private readonly Lock syncLock;
     private int currentCount;
     private ManualResetValueTaskSourceCore<bool> mrvtsc;
     private CancellationTokenRegistration ctr;
-    private bool waiting;
+    private State state;
 
     public AsyncSemaphoreLight(int initialCount, int maxCount = int.MaxValue, bool runContinuationsAsynchronously = true)
     {
@@ -32,7 +34,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
         syncLock = new();
     }
 
-    public int CurrentCount => Volatile.Read(ref currentCount) is >= 0 and var current ? current : 0;
+    public int CurrentCount => Volatile.Read(ref currentCount);
 
     public int MaxCount => maxCount;
 
@@ -55,7 +57,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
             {
                 mrvtsc.Reset();
                 ctr = default;
-                waiting = false;
+                state = State.Reset;
             }
         }
     }
@@ -79,16 +81,16 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
                 return false;
             }
 
-            currentCount++;
-
-            if (current >= 0)
+            if (state != State.Waiting)
             {
+                currentCount++;
                 return true;
             }
+
+            state = State.Released;
         }
 
         mrvtsc.SetResult(true);
-
         return true;
     }
 
@@ -104,12 +106,12 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
     {
         lock (syncLock)
         {
-            if (!waiting)
+            if (state != State.Waiting)
             {
                 return;
             }
 
-            currentCount++;
+            state = State.Canceled;
         }
 
         mrvtsc.SetException(ExceptionDispatchInfo.SetCurrentStackTrace(new OperationCanceledException(cancellationToken)));
@@ -121,7 +123,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
         {
             // Special guard to protect from the unintended usages 
             // where more than one wait is pending at a time.
-            if (waiting)
+            if (state != State.Reset)
             {
                 ThrowHelper.ThrowInvalidState("waiting");
             }
@@ -131,12 +133,13 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
                 return ValueTask.FromCanceled(cancellationToken);
             }
 
-            if (--currentCount >= 0)
+            if (currentCount > 0)
             {
+                currentCount--;
                 return ValueTask.CompletedTask;
             }
 
-            waiting = true;
+            state = State.Waiting;
 
             if (cancellationToken.CanBeCanceled)
             {
@@ -146,6 +149,7 @@ public sealed class AsyncSemaphoreLight : IValueTaskSource
             return new ValueTask(this, mrvtsc.Version);
         }
 
-        static void CancelCallback(object? state, CancellationToken token) => ((AsyncSemaphoreLight)state).Cancel(token);
+        static void CancelCallback(object? state, CancellationToken token) =>
+            ((AsyncSemaphoreLight)state!).Cancel(token);
     }
 }
